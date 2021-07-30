@@ -20,7 +20,7 @@ static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t release = PTHREAD_COND_INITIALIZER;
 static bool block_relabel, fail_relabel, ready;
 static unsigned int pending, attempts, barriers, writes;
-static unsigned char digest[20];
+static unsigned char digest[32];
 static bool stored;
 static bool nested;
 

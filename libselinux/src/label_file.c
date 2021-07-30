@@ -1588,49 +1588,49 @@ static void closef(struct selabel_handle *rec);
 
 static const char *const opt_suffixes[] = { "homedirs", "local" };
 
-static void hash_spec_tree(Sha1Context *hash, const struct spec_node *node)
+static void hash_spec_tree(Sha256Context *hash, const struct spec_node *node)
 {
 	for (uint32_t i = 0; i < node->literal_specs_num; i++) {
 		const struct literal_spec *s = &node->literal_specs[i];
-		Sha1Update(hash, s->regex_str, strlen(s->regex_str) + 1);
-		Sha1Update(hash, &s->file_kind, sizeof(s->file_kind));
-		Sha1Update(hash, &s->inputno, sizeof(s->inputno));
-		Sha1Update(hash, s->lr.ctx_raw, strlen(s->lr.ctx_raw) + 1);
+		Sha256Update(hash, s->regex_str, strlen(s->regex_str) + 1);
+		Sha256Update(hash, &s->file_kind, sizeof(s->file_kind));
+		Sha256Update(hash, &s->inputno, sizeof(s->inputno));
+		Sha256Update(hash, s->lr.ctx_raw, strlen(s->lr.ctx_raw) + 1);
 	}
 	for (uint32_t i = 0; i < node->regex_specs_num; i++) {
 		const struct regex_spec *s = &node->regex_specs[i];
-		Sha1Update(hash, &s->lineno, sizeof(s->lineno));
-		Sha1Update(hash, s->regex_str, strlen(s->regex_str) + 1);
-		Sha1Update(hash, &s->file_kind, sizeof(s->file_kind));
-		Sha1Update(hash, &s->inputno, sizeof(s->inputno));
-		Sha1Update(hash, s->lr.ctx_raw, strlen(s->lr.ctx_raw) + 1);
+		Sha256Update(hash, &s->lineno, sizeof(s->lineno));
+		Sha256Update(hash, s->regex_str, strlen(s->regex_str) + 1);
+		Sha256Update(hash, &s->file_kind, sizeof(s->file_kind));
+		Sha256Update(hash, &s->inputno, sizeof(s->inputno));
+		Sha256Update(hash, s->lr.ctx_raw, strlen(s->lr.ctx_raw) + 1);
 	}
 	for (uint32_t i = 0; i < node->children_num; i++)
 		hash_spec_tree(hash, &node->children[i]);
 }
 
-static void hash_substitutions(Sha1Context *hash,
+static void hash_substitutions(Sha256Context *hash,
 			       const struct selabel_sub *subs, uint32_t num)
 {
 	for (uint32_t i = 0; i < num; i++) {
-		Sha1Update(hash, subs[i].src, subs[i].slen + 1);
-		Sha1Update(hash, subs[i].dst, subs[i].dlen + 1);
+		Sha256Update(hash, subs[i].src, subs[i].slen + 1);
+		Sha256Update(hash, subs[i].dst, subs[i].dlen + 1);
 	}
 }
 
 static void gen_substitution_digest(struct saved_data *data)
 {
-	Sha1Context hash;
-	SHA1_HASH result;
+	Sha256Context hash;
+	SHA256_HASH result;
 	static const char domain[] = "selabel-substitution-inputs-v1";
 	static const char separator[] = "distribution substitutions";
-	Sha1Initialise(&hash);
-	Sha1Update(&hash, domain, sizeof(domain));
+	Sha256Initialise(&hash);
+	Sha256Update(&hash, domain, sizeof(domain));
 	hash_spec_tree(&hash, data->root);
 	hash_substitutions(&hash, data->subs, data->subs_num);
-	Sha1Update(&hash, separator, sizeof(separator));
+	Sha256Update(&hash, separator, sizeof(separator));
 	hash_substitutions(&hash, data->dist_subs, data->dist_subs_num);
-	Sha1Finalise(&hash, &result);
+	Sha256Finalise(&hash, &result);
 	memcpy(data->substitution_digest, result.bytes, sizeof(result.bytes));
 }
 
@@ -2552,7 +2552,7 @@ static struct lookup_result *lookup_common(struct selabel_handle *rec,
 
 /*
  * Returns true if the digest of all partial matched contexts is the same as
- * the one saved by setxattr, otherwise returns false. The length of the SHA1
+ * the one saved by setxattr, otherwise returns false. The length of the SHA256
  * digest will always be returned. The caller must free any returned digests.
  */
 static bool get_digests_all_partial_matches(struct selabel_handle *rec,
@@ -2561,40 +2561,40 @@ static bool get_digests_all_partial_matches(struct selabel_handle *rec,
 					    uint8_t **xattr_digest,
 					    size_t *digest_len)
 {
-	uint8_t read_digest[SHA1_HASH_SIZE];
+	uint8_t read_digest[SHA256_HASH_SIZE];
 	ssize_t read_size = getxattr(pathname, RESTORECON_PARTIAL_MATCH_DIGEST,
-				     read_digest, SHA1_HASH_SIZE
+				     read_digest, SHA256_HASH_SIZE
 #ifdef __APPLE__
 				     ,
 				     0, 0
 #endif /* __APPLE __ */
-	);
-	uint8_t hash_digest[SHA1_HASH_SIZE];
-	bool status =
-		selabel_hash_all_partial_matches(rec, pathname, hash_digest);
+				    );
+	uint8_t hash_digest[SHA256_HASH_SIZE];
+	bool status = selabel_hash_all_partial_matches(rec, pathname,
+						       hash_digest);
 
 	*xattr_digest = NULL;
 	*calculated_digest = NULL;
-	*digest_len = SHA1_HASH_SIZE;
+	*digest_len = SHA256_HASH_SIZE;
 
-	if (read_size == SHA1_HASH_SIZE) {
-		*xattr_digest = calloc(1, SHA1_HASH_SIZE + 1);
+	if (read_size == SHA256_HASH_SIZE) {
+		*xattr_digest = calloc(1, SHA256_HASH_SIZE + 1);
 		if (!*xattr_digest)
 			goto oom;
 
-		memcpy(*xattr_digest, read_digest, SHA1_HASH_SIZE);
+		memcpy(*xattr_digest, read_digest, SHA256_HASH_SIZE);
 	}
 
 	if (status) {
-		*calculated_digest = calloc(1, SHA1_HASH_SIZE + 1);
+		*calculated_digest = calloc(1, SHA256_HASH_SIZE + 1);
 		if (!*calculated_digest)
 			goto oom;
 
-		memcpy(*calculated_digest, hash_digest, SHA1_HASH_SIZE);
+		memcpy(*calculated_digest, hash_digest, SHA256_HASH_SIZE);
 	}
 
-	if (status && read_size == SHA1_HASH_SIZE &&
-	    memcmp(read_digest, hash_digest, SHA1_HASH_SIZE) == 0)
+	if (status && read_size == SHA256_HASH_SIZE &&
+		memcmp(read_digest, hash_digest, SHA256_HASH_SIZE) == 0)
 		return true;
 
 	return false;
@@ -2610,7 +2610,7 @@ static bool hash_all_partial_matches(struct selabel_handle *rec,
 	assert(digest);
 	struct saved_data *data = rec->data;
 	if (substitution_affected(data, key)) {
-		memcpy(digest, data->substitution_digest, SHA1_HASH_SIZE);
+		memcpy(digest, data->substitution_digest, SHA256_HASH_SIZE);
 		return true;
 	}
 
@@ -2620,22 +2620,22 @@ static bool hash_all_partial_matches(struct selabel_handle *rec,
 		return false;
 	}
 
-	Sha1Context context;
-	Sha1Initialise(&context);
+	Sha256Context context;
+	Sha256Initialise(&context);
 
 	for (const struct lookup_result *m = matches; m; m = m->next) {
 		const char *regex_str = m->regex_str;
 		uint8_t file_kind = m->file_kind;
 		const char *ctx_raw = m->lr->ctx_raw;
 
-		Sha1Update(&context, regex_str, strlen(regex_str) + 1);
-		Sha1Update(&context, &file_kind, sizeof(file_kind));
-		Sha1Update(&context, ctx_raw, strlen(ctx_raw) + 1);
+		Sha256Update(&context, regex_str, strlen(regex_str) + 1);
+		Sha256Update(&context, &file_kind, sizeof(file_kind));
+		Sha256Update(&context, ctx_raw, strlen(ctx_raw) + 1);
 	}
 
-	SHA1_HASH sha1_hash;
-	Sha1Finalise(&context, &sha1_hash);
-	memcpy(digest, sha1_hash.bytes, SHA1_HASH_SIZE);
+	SHA256_HASH sha256_hash;
+	Sha256Finalise(&context, &sha256_hash);
+	memcpy(digest, sha256_hash.bytes, SHA256_HASH_SIZE);
 
 	free_lookup_result(matches);
 	return true;

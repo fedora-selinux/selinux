@@ -165,7 +165,7 @@ int main(void)
 							       h, &hash,
 							       &length, &files,
 							       &count) == 0);
-						assert(hash && length == 20 &&
+						assert(hash && length == 32 &&
 						       count == 1 &&
 						       !strcmp(files[0], path));
 					}

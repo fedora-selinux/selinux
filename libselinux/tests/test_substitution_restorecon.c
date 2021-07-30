@@ -18,7 +18,7 @@
 
 static struct entry {
 	ino_t ino;
-	unsigned char hash[20];
+	unsigned char hash[32];
 } entries[16];
 static unsigned nentries, attempts;
 static ino_t target;
@@ -74,14 +74,14 @@ ssize_t __wrap_getxattr(const char *path, const char *name, void *value,
 			size_t size)
 {
 	struct stat sb;
-	assert(!strcmp(name, "security.sehash") && size >= 20);
+	assert(!strcmp(name, "security.sehash") && size >= 32);
 	assert(stat(path, &sb) == 0);
 	assert(pthread_mutex_lock(&lock) == 0);
 	for (unsigned i = 0; i < nentries; i++) {
 		if (entries[i].ino == sb.st_ino) {
-			memcpy(value, entries[i].hash, 20);
+			memcpy(value, entries[i].hash, 32);
 			assert(pthread_mutex_unlock(&lock) == 0);
-			return 20;
+			return 32;
 		}
 	}
 	assert(pthread_mutex_unlock(&lock) == 0);
@@ -93,7 +93,7 @@ int __wrap_fsetxattr(int fd, const char *name, const void *value, size_t size,
 {
 	struct stat sb;
 	(void)flags;
-	assert(!strcmp(name, "security.sehash") && size == 20);
+	assert(!strcmp(name, "security.sehash") && size == 32);
 	assert(fstat(fd, &sb) == 0);
 	assert(pthread_mutex_lock(&lock) == 0);
 	unsigned i;
@@ -103,7 +103,7 @@ int __wrap_fsetxattr(int fd, const char *name, const void *value, size_t size,
 		assert(nentries < 16);
 		entries[nentries++].ino = sb.st_ino;
 	}
-	memcpy(entries[i].hash, value, 20);
+	memcpy(entries[i].hash, value, 32);
 	assert(pthread_mutex_unlock(&lock) == 0);
 	return 0;
 }

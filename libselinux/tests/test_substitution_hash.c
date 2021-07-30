@@ -36,7 +36,7 @@ int main(void)
 			put(subs, rules[r]);
 			if (r == 3)
 				put(dist, "/intermediate /\n");
-			uint8_t hashes[4][3][20];
+			uint8_t hashes[4][3][32];
 			for (unsigned v = 0; v < 4; v++) {
 				if (v == 3) {
 					FILE *fp = fopen(subs, "a");
@@ -76,10 +76,10 @@ int main(void)
 			}
 			for (unsigned k = 0; k < 3; k++) {
 				assert((memcmp(hashes[0][k], hashes[1][k],
-					       20) != 0) == (k < 2));
-				assert(!memcmp(hashes[1][k], hashes[2][k], 20));
+					       32) != 0) == (k < 2));
+				assert(!memcmp(hashes[1][k], hashes[2][k], 32));
 				assert((memcmp(hashes[2][k], hashes[3][k],
-					       20) != 0) == (k < 2));
+					       32) != 0) == (k < 2));
 			}
 			assert(unlink(fc) == 0 && unlink(subs) == 0);
 			if (r == 3)

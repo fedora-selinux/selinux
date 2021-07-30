@@ -19,7 +19,7 @@ static int injected;
 static char recorded[128];
 static char root[] = "/tmp/selinux-match-limit-XXXXXX";
 static char fc[256];
-static unsigned char cached[20];
+static unsigned char cached[32];
 static long filesystem;
 static unsigned digest_writes;
 
@@ -186,7 +186,7 @@ static void real_limits(unsigned jit)
 static void hashes(unsigned jit)
 {
 	char key[128] = "/audit/", rules[512];
-	unsigned char hash[20], sentinel[20];
+	unsigned char hash[32], sentinel[32];
 	memset(key + 7, 'a', 34);
 	key[41] = '\0';
 	memset(sentinel, 0xa5, sizeof(sentinel));
@@ -238,7 +238,7 @@ static void error_paths(unsigned jit)
 			   "/alias system_u:object_r:alias_t:s0\n",
 			   jit);
 	for (unsigned i = 0; i < sizeof(errors) / sizeof(errors[0]); i++) {
-		unsigned char digest[20];
+		unsigned char digest[32];
 		char *context = NULL;
 		const char *aliases[] = { "/alias", NULL };
 		injected = errors[i];

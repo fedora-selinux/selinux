@@ -115,7 +115,7 @@ int main(void)
 			size_t len, num;
 			assert(selabel_digest(h, &hash, &len, &files, &num) ==
 			       0);
-			assert(len == 20 && num == n + 4 * extras &&
+			assert(len == 32 && num == n + 4 * extras &&
 			       files[num] == NULL);
 			assert(selabel_lookup_raw(h, &context, "/probe", 0) ==
 			       0);

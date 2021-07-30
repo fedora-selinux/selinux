@@ -12,7 +12,7 @@
 static void *live[128];
 static unsigned calls, outstanding, fail_at, cases;
 static bool active;
-static uint8_t cached[20];
+static uint8_t cached[32];
 
 void *__real_malloc(size_t size);
 void __real_free(void *ptr);
@@ -80,7 +80,7 @@ static struct selabel_handle *open_rules(const char *file, const char *rules,
 
 static void check(struct selabel_handle *h, const char *path, unsigned first)
 {
-	uint8_t healthy[20], digest[20], sentinel[20];
+	uint8_t healthy[32], digest[32], sentinel[32];
 	memset(sentinel, 0xa5, sizeof(sentinel));
 	/* Warm regex caches before tracking result-list ownership. */
 	assert(selabel_hash_all_partial_matches(h, path, healthy));
@@ -162,7 +162,7 @@ int main(void)
 		}
 		struct selabel_handle *h = open_rules(
 			file, "/audit/blank/deep/leaf <<none>>\n", jit);
-		uint8_t digest[20];
+		uint8_t digest[32];
 		errno = ENOMEM;
 		assert(!selabel_hash_all_partial_matches(h, "/audit/b",
 							 digest));
