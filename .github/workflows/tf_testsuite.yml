@@ -18,3 +18,24 @@ jobs:
         with:
           api_key: ${{ secrets.TESTING_FARM_API_TOKEN }}
           arch: ${{ matrix.arch }}
+          tmt_plan_regex: '/tmt/plans/ci$'
+
+  # MLS plans (tmt/plans.fmf). COPR_REPO is temporary, to test policy
+  # changes that are not in Fedora yet; remove it once they are merged.
+  tf_mls:
+    runs-on: ubuntu-latest
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name == github.repository
+    strategy:
+      fail-fast: false
+      matrix:
+        plan: [mls-permissive, mls-tier1]
+    steps:
+      - name: Schedule MLS test on Testing Farm
+        uses: sclorg/testing-farm-as-github-action@main
+        with:
+          api_key: ${{ secrets.TESTING_FARM_API_TOKEN }}
+          arch: x86_64
+          compose: Fedora-44
+          tmt_plan_regex: '/tmt/plans/${{ matrix.plan }}$'
+          pull_request_status_name: Fedora ${{ matrix.plan }}
+          variables: COPR_REPO=jjanasek/selinux-policy-mls-testsuite

@@ -47,3 +47,39 @@
       filter: tag:-ci & tag:-nfs
   execute:
     how: tmt
+
+# MLS plans: install selinux-policy-mls (from COPR_REPO if set), switch the
+# guest to MLS, then check it. Shared prepare step lives in tmt/mls-prepare.sh.
+/mls-permissive:
+  summary: Switch to MLS, stay permissive and fail on any AVC or SELINUX_ERR
+  environment:
+    MLS_MODE: permissive
+  prepare:
+    - name: Install and switch to MLS
+      how: shell
+      script: $TMT_TREE/tmt/mls-prepare.sh
+  discover:
+    how: shell
+    tests:
+      - name: /avc-check
+        duration: 10m
+        require:
+          - audit
+        test: $TMT_TREE/tmt/mls-avc-check.sh
+  execute:
+    how: tmt
+
+/mls-tier1:
+  summary: Switch to MLS enforcing and run the Fedora SELinux tier 1 tests
+  environment:
+    MLS_MODE: enforcing
+  prepare:
+    - name: Install and switch to MLS
+      how: shell
+      script: $TMT_TREE/tmt/mls-prepare.sh
+  discover:
+    how: fmf
+    url: https://src.fedoraproject.org/tests/selinux.git
+    filter: "tier:1 & tag:-failinfedora & tag:-epel"
+  execute:
+    how: tmt
